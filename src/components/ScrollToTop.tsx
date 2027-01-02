@@ -39,13 +39,18 @@ const linkStyle = css`
 
 const scrollToTopButton = css`
   ${linkStyle}
-  bottom: 3rem;
+  /* Sits above the minimized closing notice on small screens. */
+  bottom: 6rem;
   font-size: 3rem;
   height: 4rem;
   width: 4rem;
   position: fixed;
   right: 3rem;
   z-index: 9999;
+
+  @media ${breakpoints.md} {
+    bottom: 3rem;
+  }
 `;
 
 export const ScrollToTop = () => {

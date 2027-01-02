@@ -4,6 +4,7 @@ import React, { FC, PropsWithChildren } from "react";
 import { breakpoints } from "core/styles";
 import Footer from "./footer";
 import Header from "./header";
+import ClosingNotice from "components/ClosingNotice";
 import { ScrollToTop } from "components/ScrollToTop";
 
 interface Props {
@@ -77,6 +78,7 @@ const Layout: FC<PropsWithChildren<Props>> = ({
     <Content>{children}</Content>
     {footer && <Footer />}
     <ScrollToTop />
+    <ClosingNotice />
   </LayoutWrapper>
 );
 
