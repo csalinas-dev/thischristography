@@ -8,7 +8,8 @@ const Footer = styled.footer`
   grid-area: footer;
   flex-flow: column nowrap;
   justify-content: center;
-  padding: 4rem 0;
+  /* Leaves room for the minimized closing notice. */
+  padding: 4rem 0 7rem;
 `;
 
 const Modified = styled.div`
