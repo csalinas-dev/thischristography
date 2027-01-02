@@ -133,12 +133,24 @@ const Dialog = styled.dialog`
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
   color: #fff;
   font-family: ${SERIF};
+  /* Fixed centering also covers browsers without native dialog support. */
+  bottom: 0;
+  display: block;
+  height: fit-content;
+  left: 0;
+  margin: auto;
   max-height: calc(100vh - 2rem);
+  /* Keeps the notice clear of collapsing mobile browser toolbars. */
+  max-height: calc(100dvh - 2rem);
   max-width: 920px;
   outline: none;
   overflow: auto;
   padding: 0;
+  position: fixed;
+  right: 0;
+  top: 0;
   width: calc(100% - 2rem);
+  z-index: 10000;
   ${riseIn}
 
   &::backdrop {
@@ -334,9 +346,8 @@ const PillPosition = styled.div`
   z-index: 9999;
 `;
 
-const Pill = styled.button`
-  ${focusRing}
-  ${riseIn}
+const Pill = styled.button<{ animated: boolean }>`
+  ${({ animated }) => animated && riseIn}
   align-items: center;
   background: ${NAVY};
   border: 1px solid #46536f;
@@ -353,6 +364,13 @@ const Pill = styled.button`
 
   &:hover {
     background: #1d2943;
+  }
+
+  /* Two-tone ring: visible on both the white pages and the homepage photo. */
+  &:focus-visible {
+    box-shadow: 0 0 0 6px ${NAVY};
+    outline: 3px solid #f5c98b;
+    outline-offset: 0;
   }
 `;
 
@@ -377,19 +395,28 @@ const ClosingNotice: FC = () => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
   const focusPill = useRef(false);
+  const pressedBackdrop = useRef(false);
+  // Only animate the pill when the visitor minimizes, not on every page.
+  const [animatePill, setAnimatePill] = useState(false);
 
   useEffect(() => setOpen(!wasMinimized()), []);
 
   useEffect(() => {
     if (open) {
       const dialog = dialogRef.current;
-      if (dialog) {
-        dialog.showModal();
-        // showModal() focuses the first link and can scroll down to it on
-        // small screens. Start at the top of the notice instead.
-        dialog.focus({ preventScroll: true });
-        dialog.scrollTop = 0;
+      if (!dialog) {
+        return undefined;
       }
+      if (typeof dialog.showModal !== "function") {
+        // Older browsers (e.g. Safari before 15.4): show it without a backdrop.
+        dialog.setAttribute("open", "");
+        return undefined;
+      }
+      dialog.showModal();
+      // showModal() focuses the first link and can scroll down to it on
+      // small screens. Start at the top of the notice instead.
+      dialog.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
       const { overflow } = document.documentElement.style;
       document.documentElement.style.overflow = "hidden";
       return () => {
@@ -406,6 +433,7 @@ const ClosingNotice: FC = () => {
   const minimize = () => {
     rememberMinimized();
     focusPill.current = true;
+    setAnimatePill(true);
     setOpen(false);
   };
 
@@ -415,15 +443,28 @@ const ClosingNotice: FC = () => {
     minimize();
   };
 
-  // The dialog has no padding, so only backdrop clicks target it directly.
+  // The dialog has no padding, so only the backdrop targets it directly. The
+  // press must start there too, so dragging out of the notice keeps it open.
+  const onDialogMouseDown = (e: MouseEvent) => {
+    pressedBackdrop.current = e.target === e.currentTarget;
+  };
+
   const onDialogClick = (e: MouseEvent) => {
-    if (e.target === e.currentTarget) {
+    if (pressedBackdrop.current && e.target === e.currentTarget) {
       minimize();
     }
   };
 
   if (open === null) {
-    return null;
+    return (
+      <noscript style={{ gridColumn: "1 / -1" }}>
+        <p style={{ padding: "1rem", textAlign: "center" }}>
+          This Christography is closing and no longer accepting new photoshoot
+          bookings. The photography collection and prints store will remain
+          available.
+        </p>
+      </noscript>
+    );
   }
 
   if (!open) {
@@ -431,6 +472,7 @@ const ClosingNotice: FC = () => {
       <PillPosition>
         <Pill
           ref={pillRef}
+          animated={animatePill}
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
@@ -450,6 +492,8 @@ const ClosingNotice: FC = () => {
       aria-labelledby="closing-notice-title"
       onCancel={onCancel}
       onClick={onDialogClick}
+      onClose={minimize}
+      onMouseDown={onDialogMouseDown}
     >
       <DialogLayout>
         <Iris aria-hidden="true">
